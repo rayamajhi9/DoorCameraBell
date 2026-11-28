@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DoorCameraBell — WebRTC Smart Doorbell</title>
+  <!-- PeerJS 1.4.7 for broad ES5/WebRTC compatibility -->
+  <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      padding: 12px;
+      line-height: 1.4;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .header-row {
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+      -webkit-box-pack: justify;
+      -ms-flex-pack: justify;
+      justify-content: space-between;
+      -webkit-box-align: center;
+      -ms-flex-align: center;
+      align-items: center;
+      -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .subtitle {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .url-row {
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+      -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+    }
+    .url-input {
+      -webkit-box-flex: 1;
+      -ms-flex: 1 1 200px;
+      flex: 1 1 200px;
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-right: 8px;
+      margin-bottom: 6px;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+      background-color: #334155;
+      margin-right: 6px;
+      margin-bottom: 6px;
+      -webkit-appearance: none;
+    }
+    .btn:active {
+      opacity: 0.85;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary { background-color: #2563eb; }
+    .btn-warning { background-color: #d97706; }
+    .btn-danger  { background-color: #dc2626; }
+    .btn-success { background-color: #16a34a; }
+
+    .video-wrapper {
+      overflow: hidden;
+      margin: 0 -6px;
+    }
+    .video-box {
+      float: left;
+      width: 50%;
+      padding: 0 6px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) {
+      .video-box {
+        float: none;
+        width: 100%;
+      }
+    }
+    .video-inner {
+      position: relative;
+      background-color: #000000;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      height: 240px;
+      overflow: hidden;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+    .local-video {
+      -webkit-transform: scaleX(-1);
+      transform: scaleX(-1);
+    }
+    .badge {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background-color: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .controls-footer {
+      display: -webkit-box;
+      display: -ms-flexbox;
+      display: flex;
+      -webkit-box-pack: justify;
+      -ms-flex-pack: justify;
+      justify-content: space-between;
+      -webkit-box-align: center;
+      -ms-flex-align: center;
+      align-items: center;
+      -ms-flex-wrap: wrap;
+      flex-wrap: wrap;
+    }
+    .status-text {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .status-ok { color: #4ade80; }
+    .status-ring { color: #fbbf24; font-weight: bold; }
+    .status-err { color: #f87171; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header & Room Share -->
+    <div class="card">
+      <div class="header-row">
+        <div>
+          <h1>DoorCameraBell</h1>
+          <div id="modeLabel" class="subtitle">Initializing...</div>
+        </div>
+        <button id="newRoomBtn" class="btn" type="button">New Room URL</button>
+      </div>
+      <div class="url-row">
+        <input id="shareUrlInput" class="url-input" type="text" readonly />
+        <button id="copyBtn" class="btn btn-primary" type="button">Copy Share Link</button>
+      </div>
+    </div>
+
+    <!-- Visitor Controls (Only shown when ?room= is present) -->
+    <div id="visitorPanel" class="card hidden">
+      <div class="header-row" style="margin-bottom: 0;">
+        <div style="margin-bottom: 8px; margin-right: 10px;">
+          <strong style="font-size: 14px;">Visitor Controls</strong>
+          <div class="subtitle">Ring the bell to notify the host without starting video, or join directly.</div>
+        </div>
+        <div>
+          <button id="ringBtn" class="btn btn-warning" type="button">&#128276; Ring Bell Only</button>
+          <button id="joinBtn" class="btn btn-primary" type="button">&#128249; Join Audio/Video</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Video Feeds -->
+    <div class="video-wrapper">
+      <div class="video-box">
+        <div class="video-inner">
+          <video id="localVideo" class="local-video" autoplay muted playsinline webkit-playsinline></video>
+          <span class="badge">You (Local)</span>
+        </div>
+      </div>
+      <div class="video-box">
+        <div class="video-inner">
+          <video id="remoteVideo" autoplay playsinline webkit-playsinline></video>
+          <span class="badge">Remote Feed</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Media & Call Controls -->
+    <div class="card controls-footer">
+      <div>
+        <button id="toggleCamBtn" class="btn" type="button">Start / Toggle Camera</button>
+        <button id="muteMicBtn" class="btn" type="button">Mute Mic</button>
+        <button id="endCallBtn" class="btn btn-danger" type="button">End Call</button>
+      </div>
+      <div id="statusText" class="status-text">Idle</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Legacy URL Query Parser (replaces URLSearchParams for old browsers)
+      function getQueryParam(name) {
+        var search = window.location.search.substring(1);
+        var vars = search.split("&");
+        for (var i = 0; i < vars.length; i++) {
+          var pair = vars[i].split("=");
+          if (decodeURIComponent(pair[0]) === name) {
+            return decodeURIComponent(pair[1] || "");
+          }
+        }
+        return null;
+      }
+
+      function generateRoomId() {
+        var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+        var id = "door-";
+        for (var i = 0; i < 7; i++) {
+          id += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        return id;
+      }
+
+      // 2. Legacy getUserMedia Polyfill
+      function getLegacyUserMedia(constraints, onSuccess, onError) {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          navigator.mediaDevices.getUserMedia(constraints).then(onSuccess)["catch"](onError);
+          return;
+        }
+        var legacyGetMedia = navigator.getUserMedia ||
+                             navigator.webkitGetUserMedia ||
+                             navigator.mozGetUserMedia ||
+                             navigator.msGetUserMedia;
+        if (legacyGetMedia) {
+          legacyGetMedia.call(navigator, constraints, onSuccess, onError);
+        } else {
+          onError(new Error("Camera/Mic not supported in this browser."));
+        }
+      }
+
+      // 3. Attach stream safely for old & new browsers
+      function attachStream(videoEl, stream) {
+        try {
+          videoEl.srcObject = stream;
+        } catch (e) {
+          videoEl.src = window.URL.createObjectURL(stream);
+        }
+        var playPromise = videoEl.play();
+        if (playPromise && typeof playPromise["catch"] === "function") {
+          playPromise["catch"](function () {});
+        }
+      }
+
+      // 4. Doorbell Chime via Web Audio API
+      function playDoorbellChime() {
+        try {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          var ctx = new AudioCtx();
+          var notes = [659.25, 523.25]; // E5 -> C5 ding-dong
+          for (var i = 0; i < notes.length; i++) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(notes[i], ctx.currentTime + i * 0.45);
+            gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.45);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.45 + 0.8);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.45);
+            osc.stop(ctx.currentTime + i * 0.45 + 0.85);
+          }
+        } catch (e) {}
+      }
+
+      // DOM Elements
+      var modeLabel = document.getElementById("modeLabel");
+      var shareUrlInput = document.getElementById("shareUrlInput");
+      var newRoomBtn = document.getElementById("newRoomBtn");
+      var copyBtn = document.getElementById("copyBtn");
+      var visitorPanel = document.getElementById("visitorPanel");
+      var ringBtn = document.getElementById("ringBtn");
+      var joinBtn = document.getElementById("joinBtn");
+      var localVideo = document.getElementById("localVideo");
+      var remoteVideo = document.getElementById("remoteVideo");
+      var toggleCamBtn = document.getElementById("toggleCamBtn");
+      var muteMicBtn = document.getElementById("muteMicBtn");
+      var endCallBtn = document.getElementById("endCallBtn");
+      var statusText = document.getElementById("statusText");
+
+      function setStatus(msg, cls) {
+        statusText.innerHTML = msg;
+        statusText.className = "status-text " + (cls || "");
+      }
+
+      // Determine Host vs Visitor Mode
+      var roomParam = getQueryParam("room");
+      var isVisitor = !!roomParam;
+      var roomId = roomParam || generateRoomId();
+
+      var baseUrl = window.location.href.split("?")[0];
+      var fullShareUrl = baseUrl + "?room=" + encodeURIComponent(roomId);
+      shareUrlInput.value = fullShareUrl;
+
+      if (isVisitor) {
+        modeLabel.innerHTML = "Visitor Mode &mdash; Connected to Doorbell Room: " + roomId;
+        visitorPanel.className = "card";
+      } else {
+        modeLabel.innerHTML = "Host Mode &mdash; Waiting for visitors on Room ID: " + roomId;
+      }
+
+      // State
+      var peer = null;
+      var localStream = null;
+      var currentCall = null;
+      var dataConn = null;
+      var isMuted = false;
+
+      // Initialize PeerJS with public STUN servers for mobile NAT traversal
+      var peerConfig = {
+        config: {
+          iceServers: [
+            { urls: "stun:stun.l.google.com:19302" },
+            { urls: "stun:stun1.l.google.com:19302" }
+          ]
+        }
+      };
+
+      function initPeer() {
+        if (typeof Peer === "undefined") {
+          setStatus("WebRTC library failed to load. Check internet connection.", "status-err");
+          return;
+        }
+
+        // Host claims the exact roomId; Visitor gets an auto-generated ID
+        peer = isVisitor ? new Peer(undefined, peerConfig) : new Peer(roomId, peerConfig);
+
+        peer.on("open", function (id) {
+          if (isVisitor) {
+            setStatus("Ready to ring or join room.", "");
+          } else {
+            setStatus("Host online &amp; waiting for visitors...", "status-ok");
+          }
+        });
+
+        peer.on("error", function (err) {
+          setStatus("Connection notice: " + (err.type || err.message), "status-err");
+        });
+
+        // Host receives data messages (e.g., Ring Bell)
+        peer.on("connection", function (conn) {
+          dataConn = conn;
+          conn.on("data", function (data) {
+            if (data && data.type === "RING") {
+              playDoorbellChime();
+              setStatus("&#128276; DING-DONG! Visitor is at the door!", "status-ring");
+            }
+          });
+        });
+
+        // Host receives incoming Audio/Video call
+        peer.on("call", function (call) {
+          playDoorbellChime();
+          setStatus("Incoming visitor call...", "status-ring");
+          currentCall = call;
+
+          startMedia(function (stream) {
+            call.answer(stream);
+            bindCallEvents(call);
+          }, function () {
+            // Answer receive-only if host has no camera/mic
+            call.answer();
+            bindCallEvents(call);
+          });
+        });
+      }
+
+      function bindCallEvents(call) {
+        call.on("stream", function (remoteStream) {
+          attachStream(remoteVideo, remoteStream);
+          setStatus("Live Audio/Video Connected", "status-ok");
+        });
+        call.on("close", function () {
+          cleanupCall();
+        });
+        call.on("error", function () {
+          cleanupCall();
+        });
+      }
+
+      // Low-bandwidth constraints for older smartphones
+      function startMedia(onReady, onFail) {
+        if (localStream) {
+          if (onReady) onReady(localStream);
+          return;
+        }
+        var constraints = {
+          audio: true,
+          video: {
+            width: { ideal: 480 },
+            height: { ideal: 360 },
+            frameRate: { ideal: 15, max: 20 }
+          }
+        };
+        getLegacyUserMedia(constraints, function (stream) {
+          localStream = stream;
+          attachStream(localVideo, stream);
+          if (onReady) onReady(stream);
+        }, function (err) {
+          // Retry audio-only if camera fails or is denied on old devices
+          getLegacyUserMedia({ audio: true, video: false }, function (audioStream) {
+            localStream = audioStream;
+            setStatus("Camera unavailable; using audio only.", "status-ring");
+            if (onReady) onReady(audioStream);
+          }, function (err2) {
+            setStatus("Media error: " + err2.message, "status-err");
+            if (onFail) onFail(err2);
+          });
+        });
+      }
+
+      function cleanupCall() {
+        if (currentCall) {
+          try { currentCall.close(); } catch (e) {}
+          currentCall = null;
+        }
+        remoteVideo.srcObject = null;
+        remoteVideo.removeAttribute("src");
+        setStatus("Call ended / Idle", "");
+      }
+
+      // Button Handlers
+      newRoomBtn.onclick = function () {
+        window.location.href = baseUrl;
+      };
+
+      copyBtn.onclick = function () {
+        shareUrlInput.focus();
+        shareUrlInput.select();
+        try {
+          shareUrlInput.setSelectionRange(0, 99999);
+          var ok = document.execCommand("copy");
+          copyBtn.innerHTML = ok ? "Copied!" : "Select & Copy";
+        } catch (e) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(shareUrlInput.value);
+            copyBtn.innerHTML = "Copied!";
+          }
+        }
+        setTimeout(function () {
+          copyBtn.innerHTML = "Copy Share Link";
+        }, 2000);
+      };
+
+      ringBtn.onclick = function () {
+        playDoorbellChime();
+        if (!peer) return;
+        setStatus("Ringing host doorbell...", "status-ring");
+        var conn = peer.connect(roomId, { reliable: true });
+        conn.on("open", function () {
+          conn.send({ type: "RING" });
+          setStatus("Bell rung! Waiting for host...", "status-ok");
+        });
+      };
+
+      joinBtn.onclick = function () {
+        setStatus("Starting camera & calling host...", "");
+        startMedia(function (stream) {
+          var call = peer.call(roomId, stream);
+          if (call) {
+            currentCall = call;
+            bindCallEvents(call);
+          }
+        });
+      };
+
+      toggleCamBtn.onclick = function () {
+        if (!localStream) {
+          startMedia(function () {
+            setStatus("Local camera started.", "status-ok");
+          });
+          return;
+        }
+        var videoTracks = localStream.getVideoTracks();
+        if (videoTracks && videoTracks.length > 0) {
+          videoTracks[0].enabled = !videoTracks[0].enabled;
+          toggleCamBtn.innerHTML = videoTracks[0].enabled ? "Camera Off" : "Camera On";
+        }
+      };
+
+      muteMicBtn.onclick = function () {
+        if (!localStream) return;
+        var audioTracks = localStream.getAudioTracks();
+        if (audioTracks && audioTracks.length > 0) {
+          isMuted = !isMuted;
+          audioTracks[0].enabled = !isMuted;
+          muteMicBtn.innerHTML = isMuted ? "Unmute Mic" : "Mute Mic";
+        }
+      };
+
+      endCallBtn.onclick = function () {
+        cleanupCall();
+        if (localStream) {
+          var tracks = localStream.getTracks();
+          for (var i = 0; i < tracks.length; i++) {
+            tracks[i].stop();
+          }
+          localStream = null;
+          localVideo.srcObject = null;
+          localVideo.removeAttribute("src");
+        }
+      };
+
+      initPeer();
+    })();
+  </script>
+</body>
+</html>
