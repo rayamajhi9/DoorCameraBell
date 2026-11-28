@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>DoorCameraBell — Doorbell &amp; Receiver</title>
-  <!-- PeerJS 1.4.7 for broad ES5/WebRTC compatibility -->
   <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
   <style>
     * {
@@ -17,7 +16,7 @@
       background-color: #0f172a;
       color: #f8fafc;
       padding: 12px;
-      line-height: 1.4;
+      line-height: 1.45;
     }
     .container {
       max-width: 900px;
@@ -49,28 +48,38 @@
       font-weight: 700;
       color: #ffffff;
     }
+    h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
     .subtitle {
       font-size: 13px;
       color: #94a3b8;
-      margin-top: 3px;
+      margin-top: 2px;
     }
-    .role-badge {
+    .badge-role {
       display: inline-block;
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
       margin-right: 6px;
     }
-    .badge-doorbell {
+    .role-doorbell {
       background-color: #d97706;
       color: #ffffff;
     }
-    .badge-receiver {
+    .role-receiver {
       background-color: #16a34a;
       color: #ffffff;
     }
-    .url-row {
+    .role-setup {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+    .form-row {
       display: -webkit-box;
       display: -ms-flexbox;
       display: flex;
@@ -78,24 +87,30 @@
       flex-wrap: wrap;
       margin-top: 8px;
     }
-    .url-label {
-      width: 100%;
-      font-size: 12px;
-      color: #cbd5e1;
-      margin-bottom: 4px;
-      font-weight: 600;
-    }
-    .url-input {
+    .text-input {
       -webkit-box-flex: 1;
       -ms-flex: 1 1 200px;
       flex: 1 1 200px;
       background-color: #0f172a;
       border: 1px solid #334155;
-      color: #e2e8f0;
+      color: #f8fafc;
       padding: 10px;
       border-radius: 6px;
       font-size: 13px;
       margin-right: 8px;
+      margin-bottom: 6px;
+    }
+    .link-box {
+      background-color: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .link-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
       margin-bottom: 6px;
     }
     .btn {
@@ -110,21 +125,19 @@
       margin-right: 6px;
       margin-bottom: 6px;
       -webkit-appearance: none;
+      text-decoration: none;
+      display: inline-block;
     }
     .btn:active {
       opacity: 0.85;
-    }
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
     }
     .btn-primary { background-color: #2563eb; }
     .btn-warning { background-color: #d97706; }
     .btn-danger  { background-color: #dc2626; }
     .btn-success { background-color: #16a34a; }
-    .btn-ring-big {
-      padding: 14px 20px;
-      font-size: 15px;
+    .btn-big {
+      padding: 13px 18px;
+      font-size: 14px;
     }
 
     .video-wrapper {
@@ -155,13 +168,13 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      background: #000;
+      background-color: #000000;
     }
-    .local-video {
+    .mirror {
       -webkit-transform: scaleX(-1);
       transform: scaleX(-1);
     }
-    .badge {
+    .feed-label {
       position: absolute;
       bottom: 8px;
       left: 8px;
@@ -170,6 +183,16 @@
       font-size: 12px;
       padding: 3px 8px;
       border-radius: 4px;
+    }
+    .alert-banner {
+      background-color: #78350f;
+      border: 1px solid #f59e0b;
+      color: #fef3c7;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
     }
     .controls-footer {
       display: -webkit-box;
@@ -197,252 +220,320 @@
 </head>
 <body>
   <div class="container">
-    <!-- Top Header, Role Switcher & Links -->
+    <!-- Top Bar -->
     <div class="card">
-      <div class="header-row">
+      <div class="header-row" style="margin-bottom: 0;">
         <div>
           <h1>DoorCameraBell</h1>
-          <div id="roleSummary" class="subtitle">Initializing...</div>
+          <div id="topStatusLine" class="subtitle">
+            <span class="badge-role role-setup">ROOM SETUP</span> Create a room to get Doorbell &amp; Receiver links
+          </div>
         </div>
         <div>
-          <button id="switchToDoorbellBtn" class="btn btn-warning" type="button">Use as Doorbell</button>
-          <button id="switchToReceiverBtn" class="btn btn-success" type="button">Use as Receiver</button>
-          <button id="newRoomBtn" class="btn" type="button">New Room</button>
+          <button id="homeSetupBtn" class="btn" type="button">Room Setup</button>
         </div>
-      </div>
-
-      <!-- Link for Doorbell device -->
-      <div class="url-row">
-        <div class="url-label">Doorbell Link (open on the phone at the door):</div>
-        <input id="doorbellUrlInput" class="url-input" type="text" readonly />
-        <button id="copyDoorbellBtn" class="btn btn-primary" type="button">Copy Doorbell Link</button>
-      </div>
-
-      <!-- Link for Receiver device -->
-      <div class="url-row">
-        <div class="url-label">Receiver Link (open on the phone/device inside):</div>
-        <input id="receiverUrlInput" class="url-input" type="text" readonly />
-        <button id="copyReceiverBtn" class="btn" type="button">Copy Receiver Link</button>
       </div>
     </div>
 
-    <!-- Doorbell Action Panel -->
-    <div id="doorbellPanel" class="card hidden">
-      <div class="header-row" style="margin-bottom: 0;">
-        <div style="margin-bottom: 8px; margin-right: 10px;">
-          <strong style="font-size: 15px;">Doorbell Controls (Outside)</strong>
-          <div class="subtitle">Press Ring Doorbell to chime the Receiver, or Start Video Call to talk live.</div>
+    <!-- Step 1: Create Room & Get Link 1 (Doorbell) + Link 2 (Receiver) -->
+    <div id="setupSection" class="card">
+      <h2>1. Create a Doorbell Room</h2>
+      <p class="subtitle">Enter a custom room code or generate one automatically, then open Link 1 on the door phone and Link 2 on the inside receiver.</p>
+
+      <div class="form-row">
+        <input id="roomNameInput" class="text-input" type="text" placeholder="Room ID (e.g., front-door-101)" />
+        <button id="randomIdBtn" class="btn" type="button">Random Code</button>
+        <button id="createRoomBtn" class="btn btn-primary btn-big" type="button">Create Room</button>
+      </div>
+
+      <div id="generatedLinksBox" class="hidden">
+        <!-- Link 1: Doorbell -->
+        <div class="link-box">
+          <div class="link-title">Link 1 — Doorbell (Open on phone at the door)</div>
+          <div class="form-row" style="margin-top: 4px;">
+            <input id="link1Input" class="text-input" type="text" readonly />
+            <button id="copyLink1Btn" class="btn btn-warning" type="button">Copy Doorbell Link</button>
+            <a id="openLink1Btn" class="btn btn-warning" href="#">Open Doorbell</a>
+          </div>
         </div>
+
+        <!-- Link 2: Receiver -->
+        <div class="link-box">
+          <div class="link-title">Link 2 — Receiver (Open on phone/device inside)</div>
+          <div class="form-row" style="margin-top: 4px;">
+            <input id="link2Input" class="text-input" type="text" readonly />
+            <button id="copyLink2Btn" class="btn btn-success" type="button">Copy Receiver Link</button>
+            <a id="openLink2Btn" class="btn btn-success" href="#">Open Receiver</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Session Section (Shown when ?role=doorbell or ?role=receiver) -->
+    <div id="sessionSection" class="hidden">
+      <div id="ringAlertBanner" class="alert-banner hidden">
+        &#128276; DOORBELL RINGING! Someone is at the door.
+      </div>
+
+      <!-- Doorbell Controls -->
+      <div id="doorbellControls" class="card hidden">
+        <h2>Doorbell Controls (Outside)</h2>
+        <p class="subtitle" style="margin-bottom: 10px;">Ring the bell inside, or request a live video call to talk with the Receiver.</p>
+        <button id="ringBellBtn" class="btn btn-warning btn-big" type="button">&#128276; Ring Bell</button>
+        <button id="requestVideoBtn" class="btn btn-primary btn-big" type="button">&#128249; Request Video Call</button>
+      </div>
+
+      <!-- Receiver Controls -->
+      <div id="receiverControls" class="card hidden">
+        <h2>Receiver Controls (Inside)</h2>
+        <p class="subtitle" style="margin-bottom: 10px;">Watches the door camera feed when called or rung. Turn on your mic/camera below when you want to talk back.</p>
+        <button id="enableTalkBtn" class="btn btn-success btn-big" type="button">&#127908; Enable Mic &amp; Camera to Talk</button>
+        <button id="testChimeBtn" class="btn" type="button">&#128266; Test Chime</button>
+      </div>
+
+      <!-- Video Feeds -->
+      <div class="video-wrapper">
+        <div class="video-box">
+          <div class="video-inner">
+            <video id="remoteVideo" autoplay playsinline webkit-playsinline></video>
+            <span id="remoteFeedLabel" class="feed-label">Remote Feed</span>
+          </div>
+        </div>
+        <div class="video-box">
+          <div class="video-inner">
+            <video id="localVideo" class="mirror" autoplay muted playsinline webkit-playsinline></video>
+            <span id="localFeedLabel" class="feed-label">Your Camera</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Media Controls & Status -->
+      <div class="card controls-footer">
         <div>
-          <button id="ringBellBtn" class="btn btn-warning btn-ring-big" type="button">&#128276; Ring Doorbell</button>
-          <button id="callReceiverBtn" class="btn btn-primary btn-ring-big" type="button">&#128249; Start Video Call</button>
+          <button id="toggleVideoBtn" class="btn" type="button">Toggle Camera</button>
+          <button id="toggleAudioBtn" class="btn" type="button">Mute Mic</button>
+          <button id="hangupBtn" class="btn btn-danger" type="button">End Call</button>
         </div>
+        <div id="callStatus" class="status-text">Initializing...</div>
       </div>
-    </div>
-
-    <!-- Receiver Action Panel -->
-    <div id="receiverPanel" class="card hidden">
-      <div class="header-row" style="margin-bottom: 0;">
-        <div style="margin-bottom: 8px; margin-right: 10px;">
-          <strong style="font-size: 15px;">Receiver Controls (Inside)</strong>
-          <div class="subtitle">Stays ready to chime when the Doorbell rings and displays the live camera feed.</div>
-        </div>
-        <div>
-          <button id="testChimeBtn" class="btn" type="button">&#128266; Test Chime</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Video Feeds -->
-    <div class="video-wrapper">
-      <div class="video-box">
-        <div class="video-inner">
-          <video id="localVideo" class="local-video" autoplay muted playsinline webkit-playsinline></video>
-          <span id="localBadge" class="badge">This Device</span>
-        </div>
-      </div>
-      <div class="video-box">
-        <div class="video-inner">
-          <video id="remoteVideo" autoplay playsinline webkit-playsinline></video>
-          <span id="remoteBadge" class="badge">Other Device</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Media & Call Controls -->
-    <div class="card controls-footer">
-      <div>
-        <button id="toggleCamBtn" class="btn" type="button">Start / Toggle Camera</button>
-        <button id="muteMicBtn" class="btn" type="button">Mute Mic</button>
-        <button id="endCallBtn" class="btn btn-danger" type="button">End Call</button>
-      </div>
-      <div id="statusText" class="status-text">Idle</div>
     </div>
   </div>
 
   <script>
     (function () {
-      function getQueryParam(name) {
-        var search = window.location.search.substring(1);
-        if (!search) return null;
-        var vars = search.split("&");
-        for (var i = 0; i < vars.length; i++) {
-          var pair = vars[i].split("=");
-          if (decodeURIComponent(pair[0]) === name) {
-            return decodeURIComponent(pair[1] || "");
+      function getParam(name) {
+        var qs = window.location.search.substring(1);
+        if (!qs) return null;
+        var parts = qs.split("&");
+        for (var i = 0; i < parts.length; i++) {
+          var kv = parts[i].split("=");
+          if (decodeURIComponent(kv[0]) === name) {
+            return decodeURIComponent(kv[1] || "");
           }
         }
         return null;
       }
 
-      function generateRoomId() {
-        var chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-        var id = "bell-";
-        for (var i = 0; i < 7; i++) {
-          id += chars.charAt(Math.floor(Math.random() * chars.length));
+      function randomRoomCode() {
+        var chars = "abcdefghjkmnpqrstuvwxyz23456789";
+        var code = "door-";
+        for (var i = 0; i < 6; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
         }
-        return id;
+        return code;
       }
 
-      function getLegacyUserMedia(constraints, onSuccess, onError) {
+      function sanitizeRoom(val) {
+        var cleaned = (val || "").replace(/[^a-zA-Z0-9_-]/g, "").toLowerCase();
+        return cleaned || randomRoomCode();
+      }
+
+      function getUserMediaCompat(constraints, okCb, errCb) {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices.getUserMedia(constraints).then(onSuccess)["catch"](onError);
+          navigator.mediaDevices.getUserMedia(constraints).then(okCb)["catch"](errCb);
           return;
         }
-        var legacyGetMedia = navigator.getUserMedia ||
-                             navigator.webkitGetUserMedia ||
-                             navigator.mozGetUserMedia ||
-                             navigator.msGetUserMedia;
-        if (legacyGetMedia) {
-          legacyGetMedia.call(navigator, constraints, onSuccess, onError);
+        var fn = navigator.getUserMedia ||
+                 navigator.webkitGetUserMedia ||
+                 navigator.mozGetUserMedia ||
+                 navigator.msGetUserMedia;
+        if (fn) {
+          fn.call(navigator, constraints, okCb, errCb);
         } else {
-          onError(new Error("Camera/Mic not supported in this browser."));
+          errCb(new Error("Camera/microphone API not available in this browser."));
         }
       }
 
-      function attachStream(videoEl, stream) {
+      function attachVideo(el, stream) {
         try {
-          videoEl.srcObject = stream;
+          el.srcObject = stream;
         } catch (e) {
           try {
-            videoEl.src = window.URL.createObjectURL(stream);
+            el.src = window.URL.createObjectURL(stream);
           } catch (e2) {}
         }
         try {
-          var playPromise = videoEl.play();
-          if (playPromise && typeof playPromise["catch"] === "function") {
-            playPromise["catch"](function () {});
+          var p = el.play();
+          if (p && typeof p["catch"] === "function") {
+            p["catch"](function () {});
           }
         } catch (e3) {}
       }
 
-      function playDoorbellChime() {
+      function playChime() {
         try {
-          var AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          var ctx = new AudioCtx();
+          var AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          var ctx = new AudioCtor();
           if (ctx.state === "suspended" && typeof ctx.resume === "function") {
             ctx.resume();
           }
-          var notes = [659.25, 523.25];
-          for (var i = 0; i < notes.length; i++) {
+          var freqs = [659.25, 523.25];
+          for (var i = 0; i < freqs.length; i++) {
             var osc = ctx.createOscillator();
             var gain = ctx.createGain();
             osc.type = "sine";
-            osc.frequency.setValueAtTime(notes[i], ctx.currentTime + i * 0.45);
-            gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.45);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.45 + 0.8);
+            osc.frequency.setValueAtTime(freqs[i], ctx.currentTime + i * 0.42);
+            gain.gain.setValueAtTime(0.25, ctx.currentTime + i * 0.42);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.42 + 0.75);
             osc.connect(gain);
             gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + i * 0.45);
-            osc.stop(ctx.currentTime + i * 0.45 + 0.85);
+            osc.start(ctx.currentTime + i * 0.42);
+            osc.stop(ctx.currentTime + i * 0.42 + 0.8);
           }
         } catch (e) {}
       }
 
-      function copyInputValue(inputEl, btnEl, defaultLabel) {
+      function copyField(inputEl, btnEl, origText) {
         inputEl.focus();
         inputEl.select();
-        var copied = false;
+        var done = false;
         try {
           inputEl.setSelectionRange(0, 99999);
-          copied = document.execCommand("copy");
+          done = document.execCommand("copy");
         } catch (e) {}
-        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        if (!done && navigator.clipboard && navigator.clipboard.writeText) {
           try {
             navigator.clipboard.writeText(inputEl.value);
-            copied = true;
+            done = true;
           } catch (e2) {}
         }
-        btnEl.innerHTML = copied ? "Copied!" : "Select & Copy";
+        btnEl.innerHTML = done ? "Copied!" : "Select & Copy";
         setTimeout(function () {
-          btnEl.innerHTML = defaultLabel;
+          btnEl.innerHTML = origText;
         }, 2000);
       }
 
-      // DOM elements
-      var roleSummary = document.getElementById("roleSummary");
-      var switchToDoorbellBtn = document.getElementById("switchToDoorbellBtn");
-      var switchToReceiverBtn = document.getElementById("switchToReceiverBtn");
-      var newRoomBtn = document.getElementById("newRoomBtn");
-      var doorbellUrlInput = document.getElementById("doorbellUrlInput");
-      var receiverUrlInput = document.getElementById("receiverUrlInput");
-      var copyDoorbellBtn = document.getElementById("copyDoorbellBtn");
-      var copyReceiverBtn = document.getElementById("copyReceiverBtn");
-      var doorbellPanel = document.getElementById("doorbellPanel");
-      var receiverPanel = document.getElementById("receiverPanel");
-      var ringBellBtn = document.getElementById("ringBellBtn");
-      var callReceiverBtn = document.getElementById("callReceiverBtn");
-      var testChimeBtn = document.getElementById("testChimeBtn");
-      var localVideo = document.getElementById("localVideo");
-      var remoteVideo = document.getElementById("remoteVideo");
-      var localBadge = document.getElementById("localBadge");
-      var remoteBadge = document.getElementById("remoteBadge");
-      var toggleCamBtn = document.getElementById("toggleCamBtn");
-      var muteMicBtn = document.getElementById("muteMicBtn");
-      var endCallBtn = document.getElementById("endCallBtn");
-      var statusText = document.getElementById("statusText");
+      // Elements
+      var baseUrl = window.location.href.split("?")[0];
+      var topStatusLine = document.getElementById("topStatusLine");
+      var homeSetupBtn = document.getElementById("homeSetupBtn");
+      var setupSection = document.getElementById("setupSection");
+      var roomNameInput = document.getElementById("roomNameInput");
+      var randomIdBtn = document.getElementById("randomIdBtn");
+      var createRoomBtn = document.getElementById("createRoomBtn");
+      var generatedLinksBox = document.getElementById("generatedLinksBox");
+      var link1Input = document.getElementById("link1Input");
+      var link2Input = document.getElementById("link2Input");
+      var copyLink1Btn = document.getElementById("copyLink1Btn");
+      var copyLink2Btn = document.getElementById("copyLink2Btn");
+      var openLink1Btn = document.getElementById("openLink1Btn");
+      var openLink2Btn = document.getElementById("openLink2Btn");
 
-      function setStatus(msg, cls) {
-        statusText.innerHTML = msg;
-        statusText.className = "status-text " + (cls || "");
+      var sessionSection = document.getElementById("sessionSection");
+      var ringAlertBanner = document.getElementById("ringAlertBanner");
+      var doorbellControls = document.getElementById("doorbellControls");
+      var receiverControls = document.getElementById("receiverControls");
+      var ringBellBtn = document.getElementById("ringBellBtn");
+      var requestVideoBtn = document.getElementById("requestVideoBtn");
+      var enableTalkBtn = document.getElementById("enableTalkBtn");
+      var testChimeBtn = document.getElementById("testChimeBtn");
+      var remoteVideo = document.getElementById("remoteVideo");
+      var localVideo = document.getElementById("localVideo");
+      var remoteFeedLabel = document.getElementById("remoteFeedLabel");
+      var localFeedLabel = document.getElementById("localFeedLabel");
+      var toggleVideoBtn = document.getElementById("toggleVideoBtn");
+      var toggleAudioBtn = document.getElementById("toggleAudioBtn");
+      var hangupBtn = document.getElementById("hangupBtn");
+      var callStatus = document.getElementById("callStatus");
+
+      function setCallStatus(msg, cls) {
+        callStatus.innerHTML = msg;
+        callStatus.className = "status-text " + (cls || "");
       }
 
-      // Role & Room setup:
-      // Default to "receiver" when no ?role= is passed so opening the base page listens cleanly,
-      // and use deterministic Peer IDs: "<roomId>-receiver" and "<roomId>-doorbell".
-      var roleParam = getQueryParam("role");
-      var isDoorbell = roleParam === "doorbell";
-      var roomId = getQueryParam("room") || generateRoomId();
+      // Setup handlers
+      roomNameInput.value = randomRoomCode();
 
-      var baseUrl = window.location.href.split("?")[0];
-      var doorbellUrl = baseUrl + "?role=doorbell&room=" + encodeURIComponent(roomId);
-      var receiverUrl = baseUrl + "?role=receiver&room=" + encodeURIComponent(roomId);
+      randomIdBtn.onclick = function () {
+        roomNameInput.value = randomRoomCode();
+      };
 
-      doorbellUrlInput.value = doorbellUrl;
-      receiverUrlInput.value = receiverUrl;
+      function buildLinksForRoom(roomCode) {
+        var r = sanitizeRoom(roomCode);
+        roomNameInput.value = r;
+        var dUrl = baseUrl + "?role=doorbell&room=" + encodeURIComponent(r);
+        var recUrl = baseUrl + "?role=receiver&room=" + encodeURIComponent(r);
+        link1Input.value = dUrl;
+        link2Input.value = recUrl;
+        openLink1Btn.href = dUrl;
+        openLink2Btn.href = recUrl;
+        generatedLinksBox.className = "";
+      }
 
-      var myPeerId = roomId + (isDoorbell ? "-doorbell" : "-receiver");
-      var targetPeerId = roomId + (isDoorbell ? "-receiver" : "-doorbell");
+      createRoomBtn.onclick = function () {
+        buildLinksForRoom(roomNameInput.value);
+      };
+
+      copyLink1Btn.onclick = function () {
+        copyField(link1Input, copyLink1Btn, "Copy Doorbell Link");
+      };
+
+      copyLink2Btn.onclick = function () {
+        copyField(link2Input, copyLink2Btn, "Copy Receiver Link");
+      };
+
+      homeSetupBtn.onclick = function () {
+        window.location.href = baseUrl;
+      };
+
+      // Check active role
+      var role = getParam("role");
+      var room = getParam("room");
+
+      if (role !== "doorbell" && role !== "receiver") {
+        // Show Room Setup screen first
+        setupSection.className = "card";
+        sessionSection.className = "hidden";
+        return;
+      }
+
+      room = sanitizeRoom(room);
+      setupSection.className = "hidden";
+      sessionSection.className = "";
+
+      var isDoorbell = (role === "doorbell");
+      var myPeerId = room + (isDoorbell ? "-doorbell" : "-receiver");
+      var otherPeerId = room + (isDoorbell ? "-receiver" : "-doorbell");
 
       if (isDoorbell) {
-        roleSummary.innerHTML = '<span class="role-badge badge-doorbell">DOORBELL</span> Room: ' + roomId;
-        doorbellPanel.className = "card";
-        localBadge.innerHTML = "Doorbell Camera (You)";
-        remoteBadge.innerHTML = "Receiver Feed";
+        topStatusLine.innerHTML = '<span class="badge-role role-doorbell">DOORBELL</span> Room: <strong>' + room + '</strong>';
+        doorbellControls.className = "card";
+        remoteFeedLabel.innerHTML = "Receiver Feed";
+        localFeedLabel.innerHTML = "Doorbell Camera (You)";
       } else {
-        roleSummary.innerHTML = '<span class="role-badge badge-receiver">RECEIVER</span> Room: ' + roomId;
-        receiverPanel.className = "card";
-        localBadge.innerHTML = "Receiver (You)";
-        remoteBadge.innerHTML = "Doorbell Camera Feed";
+        topStatusLine.innerHTML = '<span class="badge-role role-receiver">RECEIVER</span> Room: <strong>' + room + '</strong>';
+        receiverControls.className = "card";
+        remoteFeedLabel.innerHTML = "Doorbell Camera Feed";
+        localFeedLabel.innerHTML = "Receiver Camera (You)";
       }
 
       var peer = null;
       var localStream = null;
-      var currentCall = null;
-      var isMuted = false;
+      var activeCall = null;
+      var micMuted = false;
 
-      var peerConfig = {
+      var peerOptions = {
         config: {
           iceServers: [
             { urls: "stun:stun.l.google.com:19302" },
@@ -451,24 +542,79 @@
         }
       };
 
-      function initPeer() {
+      function acquireMedia(cb, errCb) {
+        if (localStream) {
+          if (cb) cb(localStream);
+          return;
+        }
+        var mediaConstraints = {
+          audio: true,
+          video: {
+            width: { ideal: 480 },
+            height: { ideal: 360 },
+            frameRate: { ideal: 15, max: 20 }
+          }
+        };
+        getUserMediaCompat(mediaConstraints, function (stream) {
+          localStream = stream;
+          attachVideo(localVideo, stream);
+          if (cb) cb(stream);
+        }, function () {
+          getUserMediaCompat({ audio: true, video: false }, function (audOnly) {
+            localStream = audOnly;
+            setCallStatus("Camera unavailable; connected with audio only.", "status-ring");
+            if (cb) cb(audOnly);
+          }, function (err2) {
+            setCallStatus("Media permission/error: " + err2.message, "status-err");
+            if (errCb) errCb(err2);
+          });
+        });
+      }
+
+      function attachCallListeners(call) {
+        activeCall = call;
+        call.on("stream", function (remoteStream) {
+          attachVideo(remoteVideo, remoteStream);
+          setCallStatus("Live video/audio active.", "status-ok");
+        });
+        call.on("close", function () {
+          resetCall();
+        });
+        call.on("error", function () {
+          resetCall();
+        });
+      }
+
+      function resetCall() {
+        if (activeCall) {
+          try { activeCall.close(); } catch (e) {}
+          activeCall = null;
+        }
+        try {
+          remoteVideo.srcObject = null;
+        } catch (e) {}
+        remoteVideo.removeAttribute("src");
+        setCallStatus("Call ended. Ready.", "");
+      }
+
+      function startPeer() {
         if (typeof Peer === "undefined") {
-          setStatus("PeerJS failed to load. Check internet/network.", "status-err");
+          setCallStatus("WebRTC signaling library failed to load.", "status-err");
           return;
         }
 
-        peer = new Peer(myPeerId, peerConfig);
+        peer = new Peer(myPeerId, peerOptions);
 
         peer.on("open", function () {
           if (isDoorbell) {
-            setStatus("Doorbell ready. Tap Ring Doorbell or Start Video Call.", "status-ok");
+            setCallStatus("Doorbell connected to room " + room + ". Ready to ring or call.", "status-ok");
           } else {
-            setStatus("Receiver online &amp; listening for room " + roomId + "...", "status-ok");
+            setCallStatus("Receiver listening on room " + room + "...", "status-ok");
           }
         });
 
         peer.on("disconnected", function () {
-          setStatus("Signaling disconnected. Reconnecting...", "status-ring");
+          setCallStatus("Reconnecting to signaling server...", "status-ring");
           try {
             if (peer && !peer.destroyed && typeof peer.reconnect === "function") {
               peer.reconnect();
@@ -477,180 +623,122 @@
         });
 
         peer.on("error", function (err) {
-          var errType = (err && err.type) ? err.type : "";
-          var errMsg = (err && err.message) ? err.message : "Connection error";
-          if (errType === "peer-unavailable") {
-            setStatus("Other device (" + (isDoorbell ? "Receiver" : "Doorbell") + ") is not online yet.", "status-ring");
+          var t = (err && err.type) ? err.type : "";
+          var m = (err && err.message) ? err.message : "Error";
+          if (t === "peer-unavailable") {
+            setCallStatus("Other device (" + (isDoorbell ? "Receiver" : "Doorbell") + ") is not connected yet.", "status-ring");
           } else {
-            setStatus("Connection issue (" + (errType || "error") + "): " + errMsg, "status-err");
+            setCallStatus("Connection notice (" + (t || "error") + "): " + m, "status-err");
           }
         });
 
-        // Receive ring signals via DataConnection
+        // Ring signal handler
         peer.on("connection", function (conn) {
-          conn.on("data", function (data) {
-            if (data && data.type === "RING") {
-              playDoorbellChime();
-              setStatus("&#128276; DING-DONG! Someone pressed the Doorbell!", "status-ring");
+          conn.on("data", function (msg) {
+            if (msg && msg.type === "RING_BELL") {
+              playChime();
+              ringAlertBanner.className = "alert-banner";
+              setCallStatus("&#128276; Doorbell rung! Waiting for video call or view...", "status-ring");
             }
           });
         });
 
-        // Receive incoming audio/video call
+        // Incoming video call handler
         peer.on("call", function (call) {
-          playDoorbellChime();
-          setStatus("Incoming call from " + (isDoorbell ? "Receiver" : "Doorbell") + "...", "status-ring");
-          currentCall = call;
+          playChime();
+          ringAlertBanner.className = "alert-banner";
+          setCallStatus("Incoming video call! Connecting camera feed...", "status-ring");
 
-          startMedia(function (stream) {
-            call.answer(stream);
-            bindCallEvents(call);
-          }, function () {
+          // If receiver already has a local stream (from clicking Enable Mic & Camera), send it;
+          // otherwise answer to view/hear the doorbell right away.
+          if (localStream) {
+            call.answer(localStream);
+            attachCallListeners(call);
+          } else {
             call.answer();
-            bindCallEvents(call);
-          });
-        });
-      }
-
-      function bindCallEvents(call) {
-        call.on("stream", function (remoteStream) {
-          attachStream(remoteVideo, remoteStream);
-          setStatus("Live Audio/Video Connected", "status-ok");
-        });
-        call.on("close", function () {
-          cleanupCall();
-        });
-        call.on("error", function () {
-          cleanupCall();
-        });
-      }
-
-      function startMedia(onReady, onFail) {
-        if (localStream) {
-          if (onReady) onReady(localStream);
-          return;
-        }
-        var constraints = {
-          audio: true,
-          video: {
-            width: { ideal: 480 },
-            height: { ideal: 360 },
-            frameRate: { ideal: 15, max: 20 }
+            attachCallListeners(call);
           }
-        };
-        getLegacyUserMedia(constraints, function (stream) {
-          localStream = stream;
-          attachStream(localVideo, stream);
-          if (onReady) onReady(stream);
-        }, function () {
-          getLegacyUserMedia({ audio: true, video: false }, function (audioStream) {
-            localStream = audioStream;
-            setStatus("Camera unavailable; using audio only.", "status-ring");
-            if (onReady) onReady(audioStream);
-          }, function (err2) {
-            setStatus("Media error: " + err2.message, "status-err");
-            if (onFail) onFail(err2);
-          });
         });
       }
 
-      function cleanupCall() {
-        if (currentCall) {
-          try { currentCall.close(); } catch (e) {}
-          currentCall = null;
-        }
-        try {
-          remoteVideo.srcObject = null;
-        } catch (e) {}
-        remoteVideo.removeAttribute("src");
-        setStatus("Call ended / Ready", "");
-      }
-
-      // Role & Room Navigation
-      switchToDoorbellBtn.onclick = function () {
-        window.location.href = doorbellUrl;
-      };
-
-      switchToReceiverBtn.onclick = function () {
-        window.location.href = receiverUrl;
-      };
-
-      newRoomBtn.onclick = function () {
-        var nextRoom = generateRoomId();
-        var nextRole = isDoorbell ? "doorbell" : "receiver";
-        window.location.href = baseUrl + "?role=" + nextRole + "&room=" + encodeURIComponent(nextRoom);
-      };
-
-      copyDoorbellBtn.onclick = function () {
-        copyInputValue(doorbellUrlInput, copyDoorbellBtn, "Copy Doorbell Link");
-      };
-
-      copyReceiverBtn.onclick = function () {
-        copyInputValue(receiverUrlInput, copyReceiverBtn, "Copy Receiver Link");
-      };
-
-      // Doorbell & Receiver Actions
+      // Doorbell actions
       ringBellBtn.onclick = function () {
-        playDoorbellChime();
+        playChime();
         if (!peer) return;
-        setStatus("Ringing Receiver...", "status-ring");
-        var conn = peer.connect(targetPeerId, { reliable: true });
+        setCallStatus("Ringing Receiver...", "status-ring");
+        var conn = peer.connect(otherPeerId, { reliable: true });
         conn.on("open", function () {
-          conn.send({ type: "RING" });
-          setStatus("Doorbell rung! Waiting for Receiver...", "status-ok");
+          conn.send({ type: "RING_BELL" });
+          setCallStatus("Bell rung! Receiver has been alerted.", "status-ok");
         });
         conn.on("error", function () {
-          setStatus("Could not reach Receiver. Make sure Receiver link is open.", "status-err");
+          setCallStatus("Receiver is offline. Open Link 2 on the inside device.", "status-err");
         });
       };
 
-      callReceiverBtn.onclick = function () {
+      requestVideoBtn.onclick = function () {
         if (!peer) return;
-        setStatus("Starting camera &amp; calling Receiver...", "");
-        startMedia(function (stream) {
-          var call = peer.call(targetPeerId, stream);
+        setCallStatus("Starting Doorbell camera & requesting video call...", "status-ring");
+        acquireMedia(function (stream) {
+          var call = peer.call(otherPeerId, stream);
           if (call) {
-            currentCall = call;
-            bindCallEvents(call);
+            attachCallListeners(call);
           }
         });
       };
 
+      // Receiver actions
       testChimeBtn.onclick = function () {
-        playDoorbellChime();
-        setStatus("Played test chime.", "status-ok");
+        playChime();
+        setCallStatus("Played test chime.", "status-ok");
       };
 
-      toggleCamBtn.onclick = function () {
+      enableTalkBtn.onclick = function () {
+        setCallStatus("Enabling Receiver mic & camera...", "");
+        acquireMedia(function (stream) {
+          if (activeCall && peer) {
+            // Re-place call with outgoing receiver stream so two-way audio/video works
+            var outgoing = peer.call(otherPeerId, stream);
+            if (outgoing) {
+              attachCallListeners(outgoing);
+            }
+          }
+          setCallStatus("Receiver mic & camera active.", "status-ok");
+        });
+      };
+
+      // Shared media controls
+      toggleVideoBtn.onclick = function () {
         if (!localStream) {
-          startMedia(function () {
-            setStatus("Local camera started.", "status-ok");
+          acquireMedia(function () {
+            setCallStatus("Camera enabled.", "status-ok");
           });
           return;
         }
-        var videoTracks = localStream.getVideoTracks();
-        if (videoTracks && videoTracks.length > 0) {
-          videoTracks[0].enabled = !videoTracks[0].enabled;
-          toggleCamBtn.innerHTML = videoTracks[0].enabled ? "Camera Off" : "Camera On";
+        var vTracks = localStream.getVideoTracks();
+        if (vTracks && vTracks.length > 0) {
+          vTracks[0].enabled = !vTracks[0].enabled;
+          toggleVideoBtn.innerHTML = vTracks[0].enabled ? "Mute Camera" : "Unmute Camera";
         }
       };
 
-      muteMicBtn.onclick = function () {
+      toggleAudioBtn.onclick = function () {
         if (!localStream) return;
-        var audioTracks = localStream.getAudioTracks();
-        if (audioTracks && audioTracks.length > 0) {
-          isMuted = !isMuted;
-          audioTracks[0].enabled = !isMuted;
-          muteMicBtn.innerHTML = isMuted ? "Unmute Mic" : "Mute Mic";
+        var aTracks = localStream.getAudioTracks();
+        if (aTracks && aTracks.length > 0) {
+          micMuted = !micMuted;
+          aTracks[0].enabled = !micMuted;
+          toggleAudioBtn.innerHTML = micMuted ? "Unmute Mic" : "Mute Mic";
         }
       };
 
-      endCallBtn.onclick = function () {
-        cleanupCall();
+      hangupBtn.onclick = function () {
+        resetCall();
+        ringAlertBanner.className = "alert-banner hidden";
         if (localStream) {
-          var tracks = localStream.getTracks();
-          for (var i = 0; i < tracks.length; i++) {
-            tracks[i].stop();
+          var allTracks = localStream.getTracks();
+          for (var i = 0; i < allTracks.length; i++) {
+            allTracks[i].stop();
           }
           localStream = null;
           try {
@@ -660,7 +748,7 @@
         }
       };
 
-      initPeer();
+      startPeer();
     })();
   </script>
 </body>
