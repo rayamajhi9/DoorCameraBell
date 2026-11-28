@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DoorCameraBell — Multi-Room Doorbell & Receiver</title>
+  <title>DoorCameraBell — Doorbell & Receiver</title>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
-      --bg-main: #0b1120;
-      --bg-card: #111827;
-      --bg-subcard: #0f172a;
-      --border: #1e293b;
-      --text-primary: #f8fafc;
-      --text-secondary: #94a3b8;
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
       --blue: #2563eb;
       --blue-hover: #1d4ed8;
       --orange: #ea580c;
@@ -19,302 +19,87 @@
       --green: #16a34a;
       --green-hover: #15803d;
       --red: #dc2626;
-      --red-hover: #b91c1c;
-      --slate-btn: #1e293b;
-      --slate-btn-hover: #334155;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--text-primary);
-      padding: 20px;
-      line-height: 1.5;
-    }
-
-    .container {
-      max-width: 920px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 1.5rem; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 1.25rem; }
 
     .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-    }
-
-    .header-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    h2 {
-      font-size: 1.2rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(37, 99, 235, 0.18);
-      color: #60a5fa;
-      border: 1px solid rgba(59, 130, 246, 0.35);
-    }
-
-    .badge.active-pill {
-      background: rgba(22, 163, 74, 0.18);
-      color: #4ade80;
-      border-color: rgba(34, 197, 94, 0.35);
-    }
-
-    .subtitle {
-      color: var(--text-secondary);
-      font-size: 0.92rem;
-      margin-bottom: 16px;
-    }
-
-    .nav-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: #fff;
-      background: var(--slate-btn);
-      transition: background 0.15s ease, transform 0.05s ease;
-    }
-
-    button:hover {
-      background: var(--slate-btn-hover);
-    }
-
-    button:active {
-      transform: translateY(1px);
-    }
-
-    .btn-blue { background: var(--blue); }
-    .btn-blue:hover { background: var(--blue-hover); }
-
-    .btn-orange { background: var(--orange); }
-    .btn-orange:hover { background: var(--orange-hover); }
-
-    .btn-green { background: var(--green); }
-    .btn-green:hover { background: var(--green-hover); }
-
-    .btn-red { background: rgba(220, 38, 38, 0.18); color: #f87171; border: 1px solid rgba(220, 38, 38, 0.4); }
-    .btn-red:hover { background: var(--red); color: #fff; }
-
-    .btn-sm {
-      padding: 7px 12px;
-      font-size: 0.82rem;
-    }
-
-    .setup-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .input-group {
-      flex: 1;
-      min-width: 220px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    input[type="text"] {
-      width: 100%;
-      background: var(--bg-subcard);
-      border: 1px solid var(--border);
-      color: var(--text-primary);
-      padding: 11px 14px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      outline: none;
-    }
-
-    input[type="text"]:focus {
-      border-color: var(--blue);
-    }
-
-    .rooms-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .room-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .room-item {
-      background: var(--bg-subcard);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      padding: 1.5rem;
     }
 
-    .room-item.selected-room {
-      border-color: var(--blue);
-      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35);
+    .header-top { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+    .header-top h1 { font-size: 1.5rem; font-weight: 700; }
+    .badge {
+      font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem;
+      border-radius: 999px; background: #1e293b; color: #60a5fa; border: 1px solid #334155;
+      text-transform: uppercase; letter-spacing: 0.04em;
     }
+    .badge.connected { background: #052e16; color: #4ade80; border-color: #166534; }
+    .badge.waiting { background: #431407; color: #fb923c; border-color: #9a3412; }
 
-    .room-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
 
-    .room-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
+    .nav-tabs { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .btn {
+      padding: 0.65rem 1.1rem; border-radius: 8px; border: 1px solid var(--border);
+      background: #1f2937; color: var(--text); font-weight: 600; font-size: 0.9rem;
+      cursor: pointer; transition: 0.15s ease; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
     }
+    .btn:hover { filter: brightness(1.1); }
+    .btn-blue { background: var(--blue); border-color: var(--blue); }
+    .btn-orange { background: var(--orange); border-color: var(--orange); }
+    .btn-green { background: var(--green); border-color: var(--green); }
+    .btn-red { background: var(--red); border-color: var(--red); }
 
-    .room-code-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: #e2e8f0;
+    .input-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin: 1rem 0 1.25rem; }
+    input[type="text"] {
+      flex: 1; min-width: 200px; padding: 0.7rem 0.9rem; border-radius: 8px;
+      border: 1px solid #374151; background: #0f172a; color: var(--text); font-size: 0.95rem;
     }
-
-    .room-label-tag {
-      font-size: 0.8rem;
-      color: var(--text-secondary);
-      background: #1e293b;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
+    input[type="text"]:focus { outline: 2px solid var(--blue); border-color: transparent; }
 
     .link-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem; margin-bottom: 1rem;
+    }
+    .link-box label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.6rem; font-weight: 600; }
+    .link-controls { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    .link-controls input { font-family: monospace; font-size: 0.85rem; color: #cbd5e1; }
+
+    .video-stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #020617;
+      border-radius: 10px; overflow: hidden; border: 1px solid var(--border); margin: 1rem 0;
+    }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .pip-video {
+      position: absolute; bottom: 12px; right: 12px; width: 140px; aspect-ratio: 4 / 3;
+      border-radius: 8px; border: 2px solid #334155; background: #0f172a; z-index: 5;
+    }
+    .overlay-msg {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; background: rgba(2, 6, 23, 0.82); text-align: center; padding: 1rem;
     }
 
-    .link-label {
-      font-size: 0.82rem;
-      color: var(--text-secondary);
-      font-weight: 600;
+    .ring-btn {
+      width: 100%; padding: 1.25rem; font-size: 1.25rem; font-weight: 800; letter-spacing: 0.05em;
+      border-radius: 12px; background: var(--orange); border: none; color: white; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(234, 88, 12, 0.35); transition: transform 0.1s;
     }
+    .ring-btn:active { transform: scale(0.98); }
 
-    .link-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+    .ring-banner {
+      display: none; padding: 1rem; border-radius: 10px; background: #7c2d12; border: 1px solid #ea580c;
+      color: #ffedd5; font-weight: 700; text-align: center; margin-bottom: 1rem; animation: pulse 1s infinite;
     }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 
-    .link-url {
-      flex: 1;
-      min-width: 220px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      background: var(--bg-subcard);
-      padding: 8px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px 16px;
-      color: var(--text-secondary);
-      border: 1px dashed var(--border);
-      border-radius: 10px;
-    }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 999;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    .role-view {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    video {
-      width: 100%;
-      max-height: 420px;
-      background: #000;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      object-fit: cover;
-    }
+    .hidden { display: none !important; }
+    .status-log { font-size: 0.85rem; color: var(--muted); margin-top: 0.75rem; font-family: monospace; }
   </style>
 </head>
 <body>
@@ -323,462 +108,515 @@
     <div class="card">
       <div class="header-top">
         <h1>DoorCameraBell</h1>
-        <span id="modeBadge" class="badge">ROOM SETUP</span>
-        <span id="currentRoomBadge" class="badge active-pill">ACTIVE ROOMS: 0</span>
+        <span id="roleBadge" class="badge">ROOM SETUP</span>
+        <span id="roomBadge" class="badge">ROOM: NONE</span>
+        <span id="connBadge" class="badge hidden">OFFLINE</span>
       </div>
-      <p class="subtitle">
-        Create custom or random room codes, manage multiple active doorbell rooms, and launch Doorbell or Receiver links.
-      </p>
+      <p class="subtitle">Create or enter a custom room code to pair your Doorbell camera and Inside Receiver.</p>
       <div class="nav-tabs">
-        <button id="tabSetup" class="btn-blue" onclick="switchView('setup')">Room Setup & Active Rooms</button>
-        <button id="tabDoorbell" onclick="switchView('doorbell')">Join Doorbell</button>
-        <button id="tabReceiver" onclick="switchView('receiver')">Join as Receiver</button>
+        <button class="btn btn-blue" id="tabSetup" onclick="switchMode('setup')">Room Setup</button>
+        <button class="btn" id="tabDoorbell" onclick="switchMode('doorbell')">Join Doorbell</button>
+        <button class="btn" id="tabReceiver" onclick="switchMode('receiver')">Join as Receiver</button>
       </div>
     </div>
 
-    <!-- VIEW 1: ROOM SETUP & ACTIVE ROOMS LIST -->
-    <div id="setupView" class="container" style="padding: 0;">
-      <!-- Create / Add Room Card -->
-      <div class="card">
-        <h2>1. Create or Add a Room</h2>
-        <p class="subtitle">
-          Enter your own custom room code (e.g., <code>door-ajay</code>, <code>front-gate</code>) or generate a secure random code.
-        </p>
-
-        <div class="setup-row">
-          <div class="input-group">
-            <input
-              type="text"
-              id="roomCodeInput"
-              placeholder="Custom room code (e.g., door-ajay)"
-              autocomplete="off"
-            />
-          </div>
-          <div class="input-group" style="max-width: 240px;">
-            <input
-              type="text"
-              id="roomLabelInput"
-              placeholder="Location label (optional, e.g., Front Gate)"
-              autocomplete="off"
-            />
-          </div>
-        </div>
-
-        <div class="setup-row" style="margin-bottom: 0;">
-          <button type="button" onclick="generateRandomCode()">Random Code</button>
-          <button type="button" class="btn-blue" onclick="createOrActivateRoom()">Add & Activate Room</button>
-          <button type="button" onclick="clearInputs()">Clear Inputs</button>
-        </div>
-      </div>
-
-      <!-- Currently Active Rooms Card -->
-      <div class="card">
-        <div class="rooms-header">
-          <div>
-            <h2>2. Currently Active Rooms (<span id="activeCountText">0</span>)</h2>
-            <p class="subtitle" style="margin-bottom: 0;">
-              Each active room provides dedicated links for both the outside Doorbell and inside Receiver.
-            </p>
-          </div>
-          <button type="button" id="removeAllBtn" class="btn-red btn-sm hidden" onclick="removeAllRooms()">
-            Remove All Rooms
-          </button>
-        </div>
-
-        <div id="activeRoomsList" class="room-list"></div>
-      </div>
-    </div>
-
-    <!-- VIEW 2: DOORBELL MODE -->
-    <div id="doorbellView" class="card role-view hidden">
-      <div class="rooms-header">
-        <div>
-          <h2>Outside Doorbell Camera</h2>
-          <p class="subtitle" style="margin-bottom: 0;">
-            Room: <strong id="doorbellRoomDisplay">—</strong>
-          </p>
-        </div>
-        <button class="btn-sm" onclick="switchView('setup')">← Back to Rooms</button>
-      </div>
-      <video id="localVideo" autoplay playsinline muted></video>
-      <div class="setup-row">
-        <button class="btn-orange" onclick="startDoorbellCamera()">Start Camera & Ring Bell</button>
-        <button class="btn-red" onclick="stopStreams()">Stop Camera</button>
-      </div>
-    </div>
-
-    <!-- VIEW 3: RECEIVER MODE -->
-    <div id="receiverView" class="card role-view hidden">
-      <div class="rooms-header">
-        <div>
-          <h2>Inside Monitor Receiver</h2>
-          <p class="subtitle" style="margin-bottom: 0;">
-            Listening to Room: <strong id="receiverRoomDisplay">—</strong>
-          </p>
-        </div>
-        <button class="btn-sm" onclick="switchView('setup')">← Back to Rooms</button>
-      </div>
-      <video id="remoteVideo" autoplay playsinline></video>
-      <p class="subtitle" style="margin-bottom: 0;">
-        Keep this window open inside the house to receive live video/audio alerts when the doorbell rings.
+    <!-- VIEW 1: ROOM SETUP -->
+    <div id="viewSetup" class="card">
+      <h2 style="margin-bottom: 0.4rem;">1. Create or Join a Custom Room</h2>
+      <p class="subtitle" style="margin-bottom: 0.5rem;">
+        Enter a custom room code (e.g., <code>door-ajay</code>) or generate one. Use the same code on both devices.
       </p>
+
+      <div class="input-row">
+        <input type="text" id="roomInput" placeholder="Enter custom room code (e.g. door-ajay)" />
+        <button class="btn" onclick="generateRandomCode()">Random Code</button>
+        <button class="btn btn-blue" onclick="applyRoomCode()">Set Room</button>
+        <button class="btn" onclick="resetRoom()">Clear</button>
+      </div>
+
+      <div class="link-box">
+        <label>Link 1 — Doorbell (Open on phone/tablet outside at the door)</label>
+        <div class="link-controls">
+          <input type="text" id="doorbellLinkInput" readonly />
+          <button class="btn btn-orange" onclick="copyLink('doorbellLinkInput', this)">Copy Link</button>
+          <button class="btn btn-orange" onclick="switchMode('doorbell')">Open Doorbell</button>
+        </div>
+      </div>
+
+      <div class="link-box" style="margin-bottom: 0;">
+        <label>Link 2 — Receiver (Open on phone/PC inside the house)</label>
+        <div class="link-controls">
+          <input type="text" id="receiverLinkInput" readonly />
+          <button class="btn btn-green" onclick="copyLink('receiverLinkInput', this)">Copy Link</button>
+          <button class="btn btn-green" onclick="switchMode('receiver')">Open Receiver</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: DOORBELL (OUTSIDE DEVICE) -->
+    <div id="viewDoorbell" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h2>Doorbell Unit (Outside)</h2>
+        <button class="btn" onclick="toggleCameraFacing()">Switch Camera</button>
+      </div>
+
+      <div class="video-stage">
+        <video id="doorLocalVideo" autoplay playsinline muted></video>
+        <video id="doorRemoteVideo" class="pip-video hidden" autoplay playsinline></video>
+        <div id="doorOverlay" class="overlay-msg">
+          <p id="doorOverlayText">Initializing camera & connecting to room...</p>
+        </div>
+      </div>
+
+      <button class="ring-btn" id="ringButton" onclick="ringDoorbell()">🔔 RING DOORBELL</button>
+      <div class="status-log" id="doorStatus">Status: Waiting to start...</div>
+    </div>
+
+    <!-- VIEW 3: RECEIVER (INSIDE DEVICE) -->
+    <div id="viewReceiver" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h2>Inside Receiver Monitor</h2>
+        <div style="display:flex; gap:0.5rem;">
+          <button class="btn btn-green" id="enableAudioBtn" onclick="unlockReceiverAudio()">🔊 Enable Chime & Audio</button>
+          <button class="btn" id="talkBackBtn" onclick="toggleTalkBack()">🎙️ Mic: OFF</button>
+        </div>
+      </div>
+
+      <div id="ringBanner" class="ring-banner">
+        🔔 SOMEONE IS AT THE DOOR!
+      </div>
+
+      <div class="video-stage">
+        <video id="recvRemoteVideo" autoplay playsinline></video>
+        <video id="recvLocalVideo" class="pip-video hidden" autoplay playsinline muted></video>
+        <div id="recvOverlay" class="overlay-msg">
+          <p id="recvOverlayText">Waiting for Doorbell unit to connect to this room...</p>
+        </div>
+      </div>
+
+      <div class="status-log" id="recvStatus">Status: Initializing receiver...</div>
     </div>
   </div>
 
-  <div id="toast" class="toast"></div>
-
   <script>
-    const STORAGE_KEY = "doorcamerabell_active_rooms_v1";
-    const SELECTED_ROOM_KEY = "doorcamerabell_selected_room_v1";
+    // --- STATE ---
+    let currentRoom = "";
+    let currentRole = "setup"; // 'setup' | 'doorbell' | 'receiver'
+    let peer = null;
+    let dataConn = null;
+    let mediaCall = null;
+    let localStream = null;
+    let facingMode = "user"; // 'user' (front) or 'environment' (back)
+    let reconnectTimer = null;
+    let talkBackEnabled = false;
 
-    let activeRooms = [];
-    let selectedRoomCode = "";
-    let currentStream = null;
-
-    // Base URL without query parameters
-    function getBaseUrl() {
-      return `${window.location.origin}${window.location.pathname}`;
-    }
-
-    function buildDoorbellLink(code) {
-      return `${getBaseUrl()}?role=doorbell&room=${encodeURIComponent(code)}`;
-    }
-
-    function buildReceiverLink(code) {
-      return `${getBaseUrl()}?role=receiver&room=${encodeURIComponent(code)}`;
-    }
-
-    function sanitizeCode(raw) {
-      return raw
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9-_]/g, "-")
-        .replace(/-+/g, "-")
-        .replace(/^-|-$/g, "");
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(activeRooms));
-      localStorage.setItem(SELECTED_ROOM_KEY, selectedRoomCode);
-    }
-
-    function loadState() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        activeRooms = Array.isArray(saved) ? saved : [];
-      } catch {
-        activeRooms = [];
+    const PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" }
+        ]
       }
+    };
 
-      selectedRoomCode = localStorage.getItem(SELECTED_ROOM_KEY) || "";
-
-      // Check URL query params (?room=...&role=...)
+    // --- INITIALIZATION ---
+    window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
-      const urlRoom = sanitizeCode(params.get("room") || "");
-      const urlRole = (params.get("role") || "").toLowerCase();
+      const urlRoom = sanitizeRoom(params.get("room") || localStorage.getItem("dcb_room") || "door-ajay");
+      const urlRole = params.get("role") || "setup";
 
-      if (urlRoom) {
-        selectedRoomCode = urlRoom;
-        const exists = activeRooms.some((r) => r.code === urlRoom);
-        if (!exists) {
-          activeRooms.unshift({
-            code: urlRoom,
-            label: "Active Session Room",
-            createdAt: new Date().toISOString(),
-          });
-        }
-        saveState();
-      }
+      currentRoom = urlRoom;
+      document.getElementById("roomInput").value = currentRoom;
+      updateShareLinks();
 
-      if (!selectedRoomCode && activeRooms.length > 0) {
-        selectedRoomCode = activeRooms[0].code;
-      }
-
-      renderActiveRooms();
-
-      if (urlRole === "doorbell" && selectedRoomCode) {
-        switchView("doorbell");
-      } else if (urlRole === "receiver" && selectedRoomCode) {
-        switchView("receiver");
+      if (urlRole === "doorbell" || urlRole === "receiver") {
+        switchMode(urlRole);
       } else {
-        switchView("setup");
+        switchMode("setup");
       }
+    });
+
+    function sanitizeRoom(raw) {
+      return raw.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "door-ajay";
     }
 
     function generateRandomCode() {
-      const adjectives = ["front", "gate", "north", "main", "home", "entry", "door"];
-      const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
-      const rand = Math.random().toString(36).substring(2, 7);
-      const code = `${adj}-${rand}`;
-      document.getElementById("roomCodeInput").value = code;
-      showToast(`Generated random code: ${code}`);
+      const words = ["gate", "porch", "home", "front", "villa", "entry"];
+      const w = words[Math.floor(Math.random() * words.length)];
+      const num = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById("roomInput").value = `${w}-${num}`;
+      applyRoomCode();
     }
 
-    function clearInputs() {
-      document.getElementById("roomCodeInput").value = "";
-      document.getElementById("roomLabelInput").value = "";
+    function applyRoomCode() {
+      const val = document.getElementById("roomInput").value;
+      currentRoom = sanitizeRoom(val);
+      document.getElementById("roomInput").value = currentRoom;
+      localStorage.setItem("dcb_room", currentRoom);
+      syncUrl();
+      updateShareLinks();
     }
 
-    function createOrActivateRoom() {
-      const codeInput = document.getElementById("roomCodeInput");
-      const labelInput = document.getElementById("roomLabelInput");
-
-      const code = sanitizeCode(codeInput.value);
-      const label = labelInput.value.trim();
-
-      if (!code) {
-        showToast("Please enter a room code or click Random Code.");
-        codeInput.focus();
-        return;
-      }
-
-      const existingIndex = activeRooms.findIndex((r) => r.code === code);
-      if (existingIndex !== -1) {
-        // Update label if provided and move to top
-        if (label) activeRooms[existingIndex].label = label;
-        const [existing] = activeRooms.splice(existingIndex, 1);
-        activeRooms.unshift(existing);
-        showToast(`Room "${code}" is already active and selected.`);
-      } else {
-        activeRooms.unshift({
-          code,
-          label: label || "Custom Door",
-          createdAt: new Date().toISOString(),
-        });
-        showToast(`Room "${code}" added to active rooms.`);
-      }
-
-      selectedRoomCode = code;
-      saveState();
-      updateUrlRoom(code);
-      clearInputs();
-      renderActiveRooms();
+    function resetRoom() {
+      cleanupConnections();
+      currentRoom = "";
+      localStorage.removeItem("dcb_room");
+      document.getElementById("roomInput").value = "";
+      syncUrl();
+      updateShareLinks();
     }
 
-    function selectActiveRoom(code) {
-      selectedRoomCode = code;
-      saveState();
-      updateUrlRoom(code);
-      renderActiveRooms();
-      showToast(`Selected active room: ${code}`);
-    }
-
-    function removeRoom(code) {
-      activeRooms = activeRooms.filter((r) => r.code !== code);
-      if (selectedRoomCode === code) {
-        selectedRoomCode = activeRooms.length > 0 ? activeRooms[0].code : "";
-        updateUrlRoom(selectedRoomCode);
-      }
-      saveState();
-      renderActiveRooms();
-      showToast(`Removed room "${code}".`);
-    }
-
-    function removeAllRooms() {
-      if (!confirm("Remove all active rooms from this device?")) return;
-      activeRooms = [];
-      selectedRoomCode = "";
-      saveState();
-      updateUrlRoom("");
-      renderActiveRooms();
-      showToast("All active rooms removed.");
-    }
-
-    function updateUrlRoom(code) {
+    function syncUrl() {
       const url = new URL(window.location.href);
-      if (code) {
-        url.searchParams.set("room", code);
-      } else {
-        url.searchParams.delete("room");
-      }
-      url.searchParams.delete("role");
+      if (currentRoom) url.searchParams.set("room", currentRoom);
+      else url.searchParams.delete("room");
+
+      if (currentRole && currentRole !== "setup") url.searchParams.set("role", currentRole);
+      else url.searchParams.delete("role");
+
       window.history.replaceState({}, "", url.toString());
+      document.getElementById("roomBadge").textContent = `ROOM: ${currentRoom ? currentRoom.toUpperCase() : "NONE"}`;
     }
 
-    async function copyText(text, label) {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast(`${label} copied to clipboard!`);
-      } catch {
-        const temp = document.createElement("textarea");
-        temp.value = text;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand("copy");
-        document.body.removeChild(temp);
-        showToast(`${label} copied!`);
+    function updateShareLinks() {
+      const base = window.location.origin + window.location.pathname;
+      const roomParam = encodeURIComponent(currentRoom || "door-ajay");
+      document.getElementById("doorbellLinkInput").value = `${base}?role=doorbell&room=${roomParam}`;
+      document.getElementById("receiverLinkInput").value = `${base}?role=receiver&room=${roomParam}`;
+    }
+
+    function copyLink(inputId, btn) {
+      const input = document.getElementById(inputId);
+      navigator.clipboard.writeText(input.value);
+      const orig = btn.textContent;
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = orig), 1500);
+    }
+
+    // --- NAVIGATION & MODE SWITCHING ---
+    function switchMode(role) {
+      if (role !== "setup" && !currentRoom) {
+        applyRoomCode();
+      }
+      cleanupConnections();
+      currentRole = role;
+      syncUrl();
+
+      // Update tabs & badges
+      document.getElementById("viewSetup").classList.toggle("hidden", role !== "setup");
+      document.getElementById("viewDoorbell").classList.toggle("hidden", role !== "doorbell");
+      document.getElementById("viewReceiver").classList.toggle("hidden", role !== "receiver");
+
+      document.getElementById("tabSetup").className = role === "setup" ? "btn btn-blue" : "btn";
+      document.getElementById("tabDoorbell").className = role === "doorbell" ? "btn btn-orange" : "btn";
+      document.getElementById("tabReceiver").className = role === "receiver" ? "btn btn-green" : "btn";
+
+      const roleBadge = document.getElementById("roleBadge");
+      const connBadge = document.getElementById("connBadge");
+
+      if (role === "setup") {
+        roleBadge.textContent = "ROOM SETUP";
+        connBadge.classList.add("hidden");
+      } else if (role === "doorbell") {
+        roleBadge.textContent = "DOORBELL UNIT";
+        connBadge.classList.remove("hidden");
+        startDoorbellNode();
+      } else if (role === "receiver") {
+        roleBadge.textContent = "RECEIVER MONITOR";
+        connBadge.classList.remove("hidden");
+        startReceiverNode();
       }
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function setConnectionBadge(state, text) {
+      const badge = document.getElementById("connBadge");
+      badge.className = "badge " + state;
+      badge.textContent = text;
     }
 
-    function renderActiveRooms() {
-      const listEl = document.getElementById("activeRoomsList");
-      const countText = document.getElementById("activeCountText");
-      const badgeEl = document.getElementById("currentRoomBadge");
-      const removeAllBtn = document.getElementById("removeAllBtn");
+    function cleanupConnections() {
+      if (reconnectTimer) {
+        clearInterval(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (mediaCall) {
+        try { mediaCall.close(); } catch (e) {}
+        mediaCall = null;
+      }
+      if (dataConn) {
+        try { dataConn.close(); } catch (e) {}
+        dataConn = null;
+      }
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+      }
+    }
 
-      countText.textContent = activeRooms.length;
-      badgeEl.textContent = selectedRoomCode
-        ? `ACTIVE ROOM: ${selectedRoomCode.toUpperCase()} (${activeRooms.length} TOTAL)`
-        : `ACTIVE ROOMS: 0`;
+    // --- DETERMINISTIC PEER IDs FOR CUSTOM ROOM ---
+    function getReceiverPeerId(room) {
+      return `dcb-v1-${room}-receiver`;
+    }
+    function getDoorbellPeerId(room) {
+      return `dcb-v1-${room}-doorbell`;
+    }
 
-      removeAllBtn.classList.toggle("hidden", activeRooms.length < 2);
+    // ==========================================
+    // 1. RECEIVER LOGIC (LISTENS ON ROOM ID)
+    // ==========================================
+    async function startReceiverNode() {
+      const statusEl = document.getElementById("recvStatus");
+      const overlay = document.getElementById("recvOverlay");
+      const overlayText = document.getElementById("recvOverlayText");
 
-      if (activeRooms.length === 0) {
-        listEl.innerHTML = `
-          <div class="empty-state">
-            No active rooms yet. Enter a custom code or click <strong>Random Code</strong> above to create your first room.
-          </div>
-        `;
+      setConnectionBadge("waiting", "WAITING FOR DOORBELL");
+      statusEl.textContent = `Registering Receiver ID for room "${currentRoom}"...`;
+
+      const myId = getReceiverPeerId(currentRoom);
+      peer = new Peer(myId, PEER_CONFIG);
+
+      peer.on("open", (id) => {
+        statusEl.textContent = `Online as Receiver (${id}). Waiting for Doorbell to connect...`;
+      });
+
+      // Receive Data Connection (Ring events & heartbeat)
+      peer.on("connection", (conn) => {
+        dataConn = conn;
+        setConnectionBadge("connected", "DOORBELL PAIRED");
+        statusEl.textContent = "Doorbell data channel connected.";
+
+        conn.on("data", (msg) => {
+          if (msg && msg.type === "RING") {
+            triggerReceiverRingAlert();
+          }
+        });
+
+        conn.on("close", () => {
+          setConnectionBadge("waiting", "DOORBELL DISCONNECTED");
+          overlay.classList.remove("hidden");
+          overlayText.textContent = "Doorbell disconnected. Waiting for reconnect...";
+        });
+      });
+
+      // Receive Video/Audio Stream from Doorbell
+      peer.on("call", (incomingCall) => {
+        mediaCall = incomingCall;
+        // Answer with local audio if talk-back is enabled, otherwise empty answer
+        incomingCall.answer(talkBackEnabled && localStream ? localStream : undefined);
+
+        incomingCall.on("stream", (remoteStream) => {
+          const video = document.getElementById("recvRemoteVideo");
+          video.srcObject = remoteStream;
+          overlay.classList.add("hidden");
+          setConnectionBadge("connected", "LIVE STREAM ACTIVE");
+          statusEl.textContent = "Receiving live video & audio from Doorbell.";
+        });
+
+        incomingCall.on("close", () => {
+          overlay.classList.remove("hidden");
+          overlayText.textContent = "Video stream ended. Waiting for Doorbell...";
+        });
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "unavailable-id") {
+          statusEl.textContent = "Error: Another Receiver is already open in this room!";
+          overlayText.textContent = "Another Receiver tab/device is already active for this room code.";
+        } else {
+          statusEl.textContent = `Connection notice: ${err.message}`;
+        }
+      });
+    }
+
+    async function toggleTalkBack() {
+      const btn = document.getElementById("talkBackBtn");
+      talkBackEnabled = !talkBackEnabled;
+
+      if (talkBackEnabled) {
+        try {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          btn.textContent = "🎙️ Mic: ON (Live)";
+          btn.classList.add("btn-red");
+          // Re-establish call with audio if doorbell is connected
+          if (peer && dataConn && dataConn.open) {
+            peer.call(getDoorbellPeerId(currentRoom), localStream);
+          }
+        } catch (err) {
+          talkBackEnabled = false;
+          alert("Microphone permission denied: " + err.message);
+        }
+      } else {
+        if (localStream) {
+          localStream.getTracks().forEach(t => t.stop());
+          localStream = null;
+        }
+        btn.textContent = "🎙️ Mic: OFF";
+        btn.classList.remove("btn-red");
+      }
+    }
+
+    // ==========================================
+    // 2. DOORBELL LOGIC (CONNECTS TO RECEIVER)
+    // ==========================================
+    async function startDoorbellNode() {
+      const statusEl = document.getElementById("doorStatus");
+      const overlay = document.getElementById("doorOverlay");
+      const overlayText = document.getElementById("doorOverlayText");
+
+      setConnectionBadge("waiting", "STARTING CAMERA");
+      statusEl.textContent = "Requesting camera and microphone...";
+
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
+          audio: true
+        });
+        document.getElementById("doorLocalVideo").srcObject = localStream;
+        overlay.classList.add("hidden");
+      } catch (err) {
+        overlayText.textContent = "Camera/Mic access required for Doorbell mode.";
+        statusEl.textContent = "Error accessing media devices: " + err.message;
         return;
       }
 
-      listEl.innerHTML = activeRooms
-        .map((room) => {
-          const doorbellUrl = buildDoorbellLink(room.code);
-          const receiverUrl = buildReceiverLink(room.code);
-          const isSelected = room.code === selectedRoomCode;
-          const createdDate = new Date(room.createdAt).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
+      const myId = getDoorbellPeerId(currentRoom);
+      peer = new Peer(myId, PEER_CONFIG);
 
-          return `
-            <div class="room-item ${isSelected ? "selected-room" : ""}">
-              <div class="room-item-top">
-                <div class="room-meta">
-                  <span class="room-code-title">${escapeHtml(room.code)}</span>
-                  <span class="room-label-tag">${escapeHtml(room.label)}</span>
-                  <span class="room-label-tag">Added ${createdDate}</span>
-                  ${isSelected ? '<span class="badge active-pill">Selected</span>' : ""}
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  ${
-                    !isSelected
-                      ? `<button type="button" class="btn-sm" onclick="selectActiveRoom('${escapeHtml(room.code)}')">Select</button>`
-                      : ""
-                  }
-                  <button type="button" class="btn-red btn-sm" onclick="removeRoom('${escapeHtml(room.code)}')">
-                    Remove Room
-                  </button>
-                </div>
-              </div>
+      peer.on("open", () => {
+        statusEl.textContent = `Doorbell ready. Connecting to Receiver in room "${currentRoom}"...`;
+        connectDoorbellToReceiver();
 
-              <!-- Doorbell Link -->
-              <div class="link-box">
-                <span class="link-label">Link 1 — Doorbell (Open on phone/tablet outside at the door)</span>
-                <div class="link-row">
-                  <div class="link-url">${escapeHtml(doorbellUrl)}</div>
-                  <button type="button" class="btn-orange btn-sm" onclick="copyText('${escapeHtml(doorbellUrl)}', 'Doorbell link')">
-                    Copy Link
-                  </button>
-                  <a href="${escapeHtml(doorbellUrl)}" target="_blank" rel="noopener">
-                    <button type="button" class="btn-orange btn-sm">Open Doorbell</button>
-                  </a>
-                </div>
-              </div>
+        // Auto-retry every 4 seconds if Receiver wasn't online yet
+        reconnectTimer = setInterval(() => {
+          if (!dataConn || !dataConn.open) {
+            connectDoorbellToReceiver();
+          }
+        }, 4000);
+      });
 
-              <!-- Receiver Link -->
-              <div class="link-box">
-                <span class="link-label">Link 2 — Receiver (Open on phone/PC inside the house)</span>
-                <div class="link-row">
-                  <div class="link-url">${escapeHtml(receiverUrl)}</div>
-                  <button type="button" class="btn-green btn-sm" onclick="copyText('${escapeHtml(receiverUrl)}', 'Receiver link')">
-                    Copy Link
-                  </button>
-                  <a href="${escapeHtml(receiverUrl)}" target="_blank" rel="noopener">
-                    <button type="button" class="btn-green btn-sm">Open Receiver</button>
-                  </a>
-                </div>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
+      // Listen for optional Receiver talk-back audio
+      peer.on("call", (incomingCall) => {
+        incomingCall.answer();
+        incomingCall.on("stream", (remoteAudioStream) => {
+          const remoteVid = document.getElementById("doorRemoteVideo");
+          remoteVid.srcObject = remoteAudioStream;
+        });
+      });
+
+      peer.on("error", (err) => {
+        if (err.type === "peer-unavailable") {
+          setConnectionBadge("waiting", "SEARCHING RECEIVER...");
+          statusEl.textContent = `Receiver not online yet in room "${currentRoom}". Retrying...`;
+        } else {
+          statusEl.textContent = `Signaling status: ${err.type}`;
+        }
+      });
     }
 
-    function switchView(view) {
-      const setupView = document.getElementById("setupView");
-      const doorbellView = document.getElementById("doorbellView");
-      const receiverView = document.getElementById("receiverView");
-      const modeBadge = document.getElementById("modeBadge");
+    function connectDoorbellToReceiver() {
+      if (!peer || peer.disconnected) return;
+      const targetId = getReceiverPeerId(currentRoom);
+      const statusEl = document.getElementById("doorStatus");
 
-      const tabSetup = document.getElementById("tabSetup");
-      const tabDoorbell = document.getElementById("tabDoorbell");
-      const tabReceiver = document.getElementById("tabReceiver");
+      // 1. Open Data Channel
+      const conn = peer.connect(targetId, { reliable: true });
+      conn.on("open", () => {
+        dataConn = conn;
+        setConnectionBadge("connected", "CONNECTED TO RECEIVER");
+        statusEl.textContent = `Connected to Receiver in room "${currentRoom}". Streaming live.`;
 
-      [tabSetup, tabDoorbell, tabReceiver].forEach((btn) => btn.classList.remove("btn-blue"));
-
-      if (view === "doorbell") {
-        if (!selectedRoomCode) {
-          showToast("Create or select an active room first.");
-          return switchView("setup");
+        // 2. Start Media Stream Call once data channel succeeds
+        if (localStream) {
+          mediaCall = peer.call(targetId, localStream);
         }
-        setupView.classList.add("hidden");
-        receiverView.classList.add("hidden");
-        doorbellView.classList.remove("hidden");
-        tabDoorbell.classList.add("btn-blue");
-        modeBadge.textContent = "DOORBELL MODE";
-        document.getElementById("doorbellRoomDisplay").textContent = selectedRoomCode;
-      } else if (view === "receiver") {
-        if (!selectedRoomCode) {
-          showToast("Create or select an active room first.");
-          return switchView("setup");
-        }
-        setupView.classList.add("hidden");
-        doorbellView.classList.add("hidden");
-        receiverView.classList.remove("hidden");
-        tabReceiver.classList.add("btn-blue");
-        modeBadge.textContent = "RECEIVER MODE";
-        document.getElementById("receiverRoomDisplay").textContent = selectedRoomCode;
+      });
+
+      conn.on("close", () => {
+        dataConn = null;
+        setConnectionBadge("waiting", "RECEIVER OFFLINE");
+        statusEl.textContent = "Receiver disconnected. Attempting to reconnect...";
+      });
+    }
+
+    async function toggleCameraFacing() {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      if (currentRole === "doorbell") {
+        startDoorbellNode();
+      }
+    }
+
+    function ringDoorbell() {
+      playChimeSound();
+      const btn = document.getElementById("ringButton");
+      btn.textContent = "🔔 RINGING...";
+      setTimeout(() => (btn.textContent = "🔔 RING DOORBELL"), 2000);
+
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: "RING", timestamp: Date.now() });
+        document.getElementById("doorStatus").textContent = "Ring alert sent to Receiver!";
       } else {
-        stopStreams();
-        doorbellView.classList.add("hidden");
-        receiverView.classList.add("hidden");
-        setupView.classList.remove("hidden");
-        tabSetup.classList.add("btn-blue");
-        modeBadge.textContent = "ROOM SETUP";
+        document.getElementById("doorStatus").textContent = "Receiver not connected yet — still retrying...";
+        connectDoorbellToReceiver();
       }
     }
 
-    async function startDoorbellCamera() {
+    // ==========================================
+    // 3. SYNTHETIC CHIME AUDIO (NO EXTERNAL MP3)
+    // ==========================================
+    let audioCtx = null;
+
+    function unlockReceiverAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      const btn = document.getElementById("enableAudioBtn");
+      btn.textContent = "🔊 Chime Ready";
+      playChimeSound();
+    }
+
+    function playChimeSound() {
       try {
-        currentStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        document.getElementById("localVideo").srcObject = currentStream;
-        showToast(`Doorbell active for room "${selectedRoomCode}"`);
-      } catch (err) {
-        showToast("Camera/Microphone permission denied or unavailable.");
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        // Classic two-tone "Ding-Dong" (E5 -> C5)
+        [659.25, 523.25].forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.45);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.45);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + idx * 0.45 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.45 + 1.1);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.45);
+          osc.stop(now + idx * 0.45 + 1.15);
+        });
+      } catch (e) {
+        console.warn("Audio playback blocked until user interacts with page:", e);
       }
     }
 
-    function stopStreams() {
-      if (currentStream) {
-        currentStream.getTracks().forEach((t) => t.stop());
-        currentStream = null;
-      }
+    function triggerReceiverRingAlert() {
+      playChimeSound();
+      const banner = document.getElementById("ringBanner");
+      banner.style.display = "block";
+      setTimeout(() => {
+        banner.style.display = "none";
+      }, 6000);
     }
-
-    // Allow Enter key in room input
-    document.getElementById("roomCodeInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") createOrActivateRoom();
-    });
-
-    loadState();
   </script>
 </body>
 </html>
